@@ -4,22 +4,22 @@
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://GitHub.com/CypherNova1337/DomainDive/graphs/commit-activity)
 [![Contributions Welcome](https://img.shields.io/badge/Contributions-Welcome-brightgreen.svg?style=flat)](https://GitHub.com/CypherNova1337/DomainDive/pulls)
 
-This guide is for programs where **only the apex domain is in scope** — `target.com` and nothing under it. No `www`, no `api.`, no `dev.`: zero subdomains. Every step below is built to stay on the exact hosts you list, and every result is passed through `scope_filter.py` before it feeds the next step, so a subdomain never slips into a scan.
+This guide is for programs where **only the apex domain is in scope** - `target.com` and nothing under it. No `www`, no `api.`, no `dev.`: zero subdomains. Every step below is built to stay on the exact hosts you list, and every result is passed through `scope_filter.py` before it feeds the next step, so a subdomain never slips into a scan.
 
 If the program allows subdomains (`*.target.com`), use [WebRecon-Arsenal](https://github.com/CypherNova1337/WebRecon-Arsenal) instead.
 
 ## Key Principles
 
 * **Exact scope:** A host is in scope only if it matches a line in `domains.txt` exactly. Out-of-scope paths and keywords are stripped as well.
-* **Iterative:** Continuously feed newly discovered information back into the reconnaissance process.
-* **Layered:** Employ a diverse range of tools and techniques for comprehensive coverage.
+* Iterative: Continuously feed newly discovered information back into the reconnaissance process.
+* Layered: Employ a diverse range of tools and techniques for full coverage.
 * **Manual Analysis:** Don't rely solely on automation; critical thinking and manual verification are essential.
 
 ## Preparation (One-Time Setup)
 
 1.  **Install Required Tools:** Follow [install.md](install.md). It puts everything under `~/tools/`, which is the path used in the commands below.
 2.  **Obtain Wordlists:**
-    * `onelistforall.txt`: A comprehensive wordlist for directory brute-forcing, from [OneListForAll](https://github.com/six2dez/OneListForAll) (see install.md — the old `onelistforallshort.txt` was replaced).
+    * `onelistforall.txt`: A comprehensive wordlist for directory brute-forcing, from [OneListForAll](https://github.com/six2dez/OneListForAll) (see install.md, the old `onelistforallshort.txt` was replaced).
     * `api_endpoints.txt`: A wordlist containing potential API endpoints. [z5jt](https://github.com/z5jt/API-documentation-Wordlist)
     * Parameter names are built into [paramvoid](https://github.com/CypherNova1337/paramvoid), so no separate parameter wordlist is needed.
 3.  **gf Patterns:** Install [GF_Patterns](https://github.com/CypherNova1337/GF_Patterns) into `~/.gf` (covered in install.md). Every `gf` command below uses them.
@@ -32,7 +32,7 @@ If the program allows subdomains (`*.target.com`), use [WebRecon-Arsenal](https:
     * Search for `ssl:'target.com' 200`.
     * Explore the "More" section under top organizations.
     * Examine `http.titles` and `http.components` for valuable insights.
-    * Only the apex itself is in scope. Shodan will show you subdomains and other hosts on the same certificate — note them, don't touch them.
+    * Only the apex itself is in scope. Shodan will show you subdomains and other hosts on the same certificate, note them, don't touch them.
 2.  **Code Specter:** Install the [Code-Specter](https://github.com/CypherNova1337/Code-Specter) bookmarklet and click it on the target's main pages, especially behind a login. It flags developer notes and user input that reaches `innerHTML`, `eval` or `document.write` (DOM XSS sinks), right in your browser.
 
 ## Fast Path: VoidRecon
@@ -55,7 +55,7 @@ With wildcard apex off, discovered subdomains are recorded as leads but never ac
     cd "TARGET"
     nano domains.txt
     ```
-    Enter the target apex domains (one per line, e.g. `target.com`) without `http://`, `https://` or trailing slashes. If the program lists `www.target.com` as in scope, add it as its own line — otherwise it is treated as a subdomain and dropped. Save and exit.
+    Enter the target apex domains (one per line, e.g. `target.com`) without `http://`, `https://` or trailing slashes. If the program lists `www.target.com` as in scope, add it as its own line - otherwise it is treated as a subdomain and dropped. Save and exit.
 
     **Out-of-scope entries (optional but recommended):**
     ```bash
@@ -122,9 +122,9 @@ With wildcard apex off, discovered subdomains are recorded as leads but never ac
     jq -r 'to_entries[] | .key as $u | .value.findings[]? | select(.reason == "reflection") | "\($u)?\(.param)=pvtest"' paramvoid_*.json | sort -u > paramvoid_reflected.txt
     ```
     [paramvoid](https://github.com/CypherNova1337/paramvoid) finds parameters the application reads but never links to (`debug`, `admin`, `user_id`, ...). It grades every hit:
-    *   **high** — the status code or redirect changed: the server branches on the parameter. Start here.
-    *   **medium** — the body or headers changed in a way an echo doesn't explain.
-    *   **low** — reflection only, a hit on a static file, or a parameter that reacts the same way across most of the host (framework behaviour, `site-wide`).
+    * high - the status code or redirect changed: the server branches on the parameter. Start here.
+    * medium, the body or headers changed in a way an echo doesn't explain.
+    * low: reflection only, a hit on a static file, or a parameter that reacts the same way across most of the host (framework behaviour, `site-wide`).
 
     `paramvoid_real.txt` holds the high and medium hits (confidence, parameter, URL), the ones worth testing by hand. `paramvoid_reflected.txt` turns the reflection-only hits into test URLs, which feed the XSS step in Phase 7. The second run with `-disable-redirects` catches parameters whose only effect is a redirect. With redirects followed, those land on a normal-looking page and look like nothing happened. Add `-headers 'Cookie: session=...'` to test the logged-in surface, and try a pass with `-casing likeThis` or `-casing like_this`.
 
@@ -161,7 +161,7 @@ With wildcard apex off, discovered subdomains are recorded as leads but never ac
 
     **Note:** This will most likely take a while to complete, but it's worth the wait. Usually I have this going on in the background.
 
-    dirsearch follows redirects (`-F`). If a redirect lands on a subdomain, ignore those results — they are out of scope.
+    dirsearch follows redirects (`-F`). If a redirect lands on a subdomain, ignore those results - they are out of scope.
 
 6.  **Phase 5: JavaScript Analysis**
     ```bash
@@ -199,23 +199,23 @@ With wildcard apex off, discovered subdomains are recorded as leads but never ac
     secretsniffer -o secretsniffer.jsonl -md secretsniffer_report.md js/ sourcemaps/
     ```
     If it prints hosts, verifying would send requests to them. Keep the offline results (`secretsniffer -no-verify -o secretsniffer.jsonl -md secretsniffer_report.md js/ sourcemaps/` writes the report without verifying), and check vendor keys by hand with the provider's API, which is outside the program's infrastructure.
-    *   **Flags go before the targets.** SecretSniffer stops reading flags at the first file or URL, so in `secretsniffer js/ -no-verify` the `-no-verify` is silently ignored and keys still get checked.
-    *   **Verification uses the key.** Every check is read-only, but it is still an authenticated request made with somebody else's credential. If the program's rules don't allow that, stay with `-no-verify`. The own-API checks also bypass `-proxy`, so they won't show up in Burp.
-    *   `secretsniffer_report.md` is report-ready: **verified** findings have the response and a repro command; **likely** ones (private keys, database URLs, anything with no check) have a score and the reason behind it. Findings for the target's own API also list the `api host`, `api header` and `api paths`, so you can test them by hand. `-show-dropped` lists everything discarded and why.
-    *   Scanning files keeps the crawl on the apex. Pointing it at the live site instead (`secretsniffer -wayback https://target.com`) finds more, because it discovers lazy-loaded chunks and pulls archived JavaScript. But it also loads every script the page references, including ones hosted on subdomains (the same thing a browser does). Only do that if the program is fine with it.
-    *   If a `/.git/` directory turned up exposed (Phase 4 or the Nuclei `git-config-exposure` template), dump it with [git-dumper](https://github.com/arthaud/git-dumper) and scan the whole history, where "deleted" secrets still live:
+    * **Flags go before the targets.** SecretSniffer stops reading flags at the first file or URL, so in `secretsniffer js/ -no-verify` the `-no-verify` is silently ignored and keys still get checked.
+    * Verification uses the key. Every check is read-only, but it is still an authenticated request made with somebody else's credential. If the program's rules don't allow that, stay with `-no-verify`. The own-API checks also bypass `-proxy`, so they won't show up in Burp.
+    * `secretsniffer_report.md` is report-ready: **verified** findings have the response and a repro command; **likely** ones (private keys, database URLs, anything with no check) have a score and the reason behind it. Findings for the target's own API also list the `api host`, `api header` and `api paths`, so you can test them by hand. `-show-dropped` lists everything discarded and why.
+    * Scanning files keeps the crawl on the apex. Pointing it at the live site instead (`secretsniffer -wayback https://target.com`) finds more, because it discovers lazy-loaded chunks and pulls archived JavaScript. But it also loads every script the page references, including ones hosted on subdomains (the same thing a browser does). Only do that if the program is fine with it.
+    * If a `/.git/` directory turned up exposed (Phase 4 or the Nuclei `git-config-exposure` template), dump it with [git-dumper](https://github.com/arthaud/git-dumper) and scan the whole history, where "deleted" secrets still live:
         ```bash
         git-dumper https://target.com/.git/ gitdump/
         secretsniffer -no-verify -o secretsniffer_git.jsonl -git gitdump/
         ```
         Run the same API-host check on `secretsniffer_git.jsonl` before re-running it without `-no-verify`.
-    *   For a second, offline opinion that catches unknown high-entropy tokens, `python3 ~/tools/Personal_Scipts/recon/secretscan.py -r js -o secrets.jsonl` still works.
+    * For a second, offline opinion that catches unknown high-entropy tokens, `python3 ~/tools/Personal_Scipts/recon/secretscan.py -r js -o secrets.jsonl` still works.
 
 7.  **Phase 6: Vulnerability Scanning with Nuclei**
     ```bash
     nuclei -list live_domains_only.txt -t ~/tools/Personal_Nuclei_Templates/exposures/ -t ~/tools/Personal_Nuclei_Templates/misconfiguration/ -t ~/tools/Personal_Nuclei_Templates/technologies/ -t ~/tools/Personal_Nuclei_Templates/cves/ -o nuclei_personal.txt
     ```
-    [Personal_Nuclei_Templates](https://github.com/CypherNova1337/Personal_Nuclei_Templates) are tuned to fire only on corroborated evidence, so start with these. The `takeovers/` folder is left out on purpose — subdomain takeovers are out of scope here.
+    [Personal_Nuclei_Templates](https://github.com/CypherNova1337/Personal_Nuclei_Templates) are tuned to fire only on corroborated evidence, so start with these. The `takeovers/` folder is left out on purpose, subdomain takeovers are out of scope here.
     ```bash
     cat alljs.txt | inscope | nuclei -t ~/nuclei-templates/http/exposures/ -c 30 -o nuclei_js_exposures.txt
     ```
